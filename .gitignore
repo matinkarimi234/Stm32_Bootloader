@@ -1,6 +1,11 @@
-Public_Projects/
+# ==================================================
+#           .gitignore - Embedded + Desktop
+#    STM32Cube / Keil MDK + C# WinForms (Visual Studio)
+# ==================================================
 
-# --- STM32CubeIDE & General Eclipse Settings ---
+# ------------------------------------------------
+# 1. STM32CubeIDE / STM32CubeMX & Eclipse
+# ------------------------------------------------
 /.metadata/
 /.settings/
 *.launch
@@ -15,20 +20,20 @@ Public_Projects/
 # CubeMX Project Files
 /.mxproject/
 
-# TouchGFX Files (if applicable)
+# TouchGFX (if applicable)
 /TouchGFX/generated/
 /TouchGFX/build/
 /TouchGFX/simulator/msvs/.vs/
 
-# --- Keil MDK Specific Files ---
-
-# Keil Build Output Directories
+# ------------------------------------------------
+# 2. Keil MDK-ARM Specific
+# ------------------------------------------------
 /RTE/
 /Listings/
 /Objects/
 /DebugConfig/
 
-# Keil Project & User Settings (These are user-specific and should not be shared)
+# User-specific Keil settings (DO NOT COMMIT)
 *.uvguix.*
 *.uvgui.*
 *.uvoptx
@@ -36,7 +41,7 @@ Public_Projects/
 *.scvd
 *.dbgconf
 
-# Keil Compilation Outputs & Intermediate Files
+# Compilation Outputs
 *.o
 *.d
 *.crf
@@ -55,30 +60,144 @@ Public_Projects/
 *.bin
 *.elf
 
-# J-Link Debugger Logs
+# Debug Logs
 JLinkLog.txt
 
-# --- Common Temporary & Backup Files ---
-*.tmp
-*~
-*.swp
-*.swo
+# ------------------------------------------------
+# 3. C# / WinForms / Visual Studio
+# ------------------------------------------------
+## User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
 
-# --- Exceptions: Files that should be committed ---
-# Keep the main project files
+## Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## Visual Studio cache/options directory
+.vs/
+.vscode/
+
+## IIS Express
+*.pidb
+*.dbmdl
+*.dbproj.schemaview
+*.jfm
+*.pfx
+*.publishsettings
+node_modules/
+orleans.codegen.cs
+
+## Windows app package directories
+AppPackages/
+BundleArtifacts/
+Package.StoreAssociation.xml
+_pkginfo.txt
+*.appx
+*.appxbundle
+*.appxupload
+
+## MSTest / Test Results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*_i.c
+*_p.c
+*_h.h
+*.ilk
+*.meta
+*.obj
+*.pch
+*.pdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.tmp_proj
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.scc
+*.sdf
+
+## NuGet Packages
+*.nupkg
+*.snk
+*.ncrunchsolution
+*.ncrunchproject
+**/packages/*
+# Exclude packages folder but allow packages.config and .nuspec
+!**/packages/build/
+!**/packages/repositories.config
+
+## Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+## Rider
+.idea/
+
+## Windows image file caches
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+## WinForms Designer files (These are generated, but SHOULD BE COMMITTED)
+# We use negation rules to ensure Designer.cs is tracked.
+# DO NOT ignore *.Designer.cs
+!*.Designer.cs
+!*.resx
+!*.Designer.cs.resx
+
+# ------------------------------------------------
+# 4. Exceptions: Important Files to Keep
+# ------------------------------------------------
+# STM32 Project Files
+!*.ioc
 !*.uvprojx
-# Keep source code
 !*.c
 !*.h
 !*.cpp
 !*.hpp
 !*.s
-# Keep the CubeMX configuration file (crucial for regeneration)
-!*.ioc
-# Keep the generated linker scripts
 !*.ld
 !*.icf
 
-# Keep firmware binaries (optional, but often excluded)
-# !*.hex
-# !*.bin
+# C# Project & Solution Files
+!*.sln
+!*.csproj
+!*.csproj.user      # Actually .user is ignored above, but this ensures you can override if needed
+!*.resx
+!*.Designer.cs
+!*.config
+!packages.config
+!App.config
+!Web.config
+
+# ------------------------------------------------
+# 5. Common Temporary Files (Cross-Platform)
+# ------------------------------------------------
+*.tmp
+*~
+*.swp
+*.swo
+*.log
+*.pid
