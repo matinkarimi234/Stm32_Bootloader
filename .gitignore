@@ -1,0 +1,84 @@
+Public_Projects/
+
+# --- STM32CubeIDE & General Eclipse Settings ---
+/.metadata/
+/.settings/
+*.launch
+*.jlink
+*.log
+.vscode/
+
+# CubeIDE Build Directories
+/Debug/
+/Release/
+
+# CubeMX Project Files
+/.mxproject/
+
+# TouchGFX Files (if applicable)
+/TouchGFX/generated/
+/TouchGFX/build/
+/TouchGFX/simulator/msvs/.vs/
+
+# --- Keil MDK Specific Files ---
+
+# Keil Build Output Directories
+/RTE/
+/Listings/
+/Objects/
+/DebugConfig/
+
+# Keil Project & User Settings (These are user-specific and should not be shared)
+*.uvguix.*
+*.uvgui.*
+*.uvoptx
+*.uvprojx.bak
+*.scvd
+*.dbgconf
+
+# Keil Compilation Outputs & Intermediate Files
+*.o
+*.d
+*.crf
+*.htm
+*.dep
+*.map
+*.bak
+*.lnp
+*.lst
+*.ini
+*.iex
+*.sct
+*.dbg*
+*.axf
+*.hex
+*.bin
+*.elf
+
+# J-Link Debugger Logs
+JLinkLog.txt
+
+# --- Common Temporary & Backup Files ---
+*.tmp
+*~
+*.swp
+*.swo
+
+# --- Exceptions: Files that should be committed ---
+# Keep the main project files
+!*.uvprojx
+# Keep source code
+!*.c
+!*.h
+!*.cpp
+!*.hpp
+!*.s
+# Keep the CubeMX configuration file (crucial for regeneration)
+!*.ioc
+# Keep the generated linker scripts
+!*.ld
+!*.icf
+
+# Keep firmware binaries (optional, but often excluded)
+# !*.hex
+# !*.bin
