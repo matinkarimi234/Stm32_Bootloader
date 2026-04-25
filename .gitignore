@@ -34,6 +34,9 @@ Public_Projects/
 /Listings/
 /Objects/
 /DebugConfig/
+*/MDK-ARM/
+*/Drivers/
+*/Middlewares
 
 # User-specific Keil settings (DO NOT COMMIT)
 *.uvguix.*

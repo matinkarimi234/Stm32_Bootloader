@@ -31,10 +31,6 @@ extern "C" {
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-/* Address in SRAM where the update flag is stored */
-#define UPDATE_FLAG_ADDRESS    ((uint32_t)0x20001000)
-/* Magic value that signals a pending firmware update */
-#define UPDATE_FLAG_MAGIC      ((uint32_t)0xDEADBEEF)
 
 /* USB communication status codes */
 #define USB_OK                 ((uint8_t)0x00)
@@ -67,6 +63,8 @@ uint8_t usb_transmit_ch(uint8_t data);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define LED_Pin GPIO_PIN_13
+#define LED_GPIO_Port GPIOC
 
 /* USER CODE BEGIN Private defines */
 

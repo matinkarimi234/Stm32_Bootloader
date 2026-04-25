@@ -11,8 +11,6 @@
 #include "xmodem.h"
 
 /* USB communication status codes (mirror the ones in our usb_ functions) */
-#define USB_OK     0u
-#define USB_ERROR  0xFFu
 
 /* Global variables. */
 static uint8_t xmodem_packet_number = 1u;         /**< Packet number counter. */

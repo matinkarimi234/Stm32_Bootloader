@@ -52,7 +52,7 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-static void jump_to_app(void);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -63,39 +63,7 @@ static void jump_to_app(void);
   * @note   Disables all interrupts and de-initializes peripherals before jumping.
   * @retval None
   */
-static void jump_to_app(void)
-{
-  uint32_t JumpAddress;
-  void (*JumpToApplication)(void);
 
-  /* Check if the application's stack pointer is valid (within SRAM) */
-  if (((*(__IO uint32_t*)FLASH_APP_START_ADDRESS) & 0x2FFE0000) == 0x20000000)
-  {
-    /* Disable all interrupts */
-    __disable_irq();
-
-    /* De-initialize all peripherals to give the application a clean start */
-    HAL_RCC_DeInit();
-    HAL_DeInit();
-
-    /* Set the vector table offset for the application */
-    SCB->VTOR = FLASH_APP_START_ADDRESS;
-
-    /* Load the new stack pointer and reset handler address */
-    __set_MSP(*(__IO uint32_t*)FLASH_APP_START_ADDRESS);
-    JumpAddress = *(__IO uint32_t*)(FLASH_APP_START_ADDRESS + 4);
-    JumpToApplication = (void (*)(void))JumpAddress;
-
-    /* Jump to application */
-    JumpToApplication();
-  }
-
-  /* If the stack pointer check fails, stay in bootloader (error) */
-  while (1)
-  {
-    /* Optionally toggle an LED to indicate error */
-  }
-}
 
 /* USER CODE END 0 */
 
@@ -105,6 +73,7 @@ static void jump_to_app(void)
   */
 int main(void)
 {
+
   /* USER CODE BEGIN 1 */
   volatile uint32_t *update_flag = (volatile uint32_t *)UPDATE_FLAG_ADDRESS;
   /* USER CODE END 1 */
@@ -129,29 +98,20 @@ int main(void)
   MX_GPIO_Init();
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
+	
+	
 
-  /* Wait a short moment for USB to stabilize (optional) */
-  HAL_Delay(100);
-
-  /* Check if a firmware update is requested via the magic flag */
-  if (*update_flag == UPDATE_FLAG_MAGIC)
-  {
-    /* Clear the flag to prevent an update loop on next reset */
-    *update_flag = 0xFFFFFFFF;
-
-    /* Notify the host that we are entering update mode */
-    (void)usb_transmit_str((uint8_t*)"\r\nBootloader: Update flag detected.\r\n");
-    (void)usb_transmit_str((uint8_t*)"Bootloader: Waiting for Xmodem transfer...\r\n");
-
-    /* Enter Xmodem receiver (this function never returns on success) */
-    xmodem_receive();
-  }
-  else
-  {
-    /* No update requested – jump directly to the application */
-    (void)usb_transmit_str((uint8_t*)"Bootloader: No update flag. Jumping to application...\r\n");
-    jump_to_app();
-  }
+	/* After USB init, check the flash flag */
+	if (flash_read_update_flag() == UPDATE_FLAG_MAGIC)
+	{
+			flash_clear_update_flag();                     // Prevent re-entry
+			HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
+			xmodem_receive();                               // Never returns on success
+	}
+	else
+	{
+			flash_jump_to_app();
+	}
 
   /* Should never reach here */
   while (1)
