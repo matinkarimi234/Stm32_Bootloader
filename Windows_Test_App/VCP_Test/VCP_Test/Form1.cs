@@ -5,6 +5,7 @@ using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -121,6 +122,10 @@ namespace VCP_Test
             command_Bytes[7] = Calculate_CheckSum(command_Bytes);
 
             vcp.Send_Data(command_Bytes);
+
+
+            vcp.Stop_VCP();
+            Thread.Sleep(500);                  // wait for USB re‑enumeration
         }
     }
 }

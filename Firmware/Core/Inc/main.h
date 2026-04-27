@@ -33,8 +33,8 @@ extern "C" {
 /* USER CODE BEGIN Includes */
 
 /* USB communication status codes */
-#define USB_OK                 ((uint8_t)0x00)
-#define USB_ERROR              ((uint8_t)0xFF)
+#define USB_OK                 ((uint8_t)0x00u)
+#define USB_ERROR              ((uint8_t)0xFFu)
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/

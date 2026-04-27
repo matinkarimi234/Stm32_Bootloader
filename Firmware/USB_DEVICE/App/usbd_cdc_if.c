@@ -32,11 +32,24 @@
 /* USER CODE BEGIN PV */
 /* Private variables ---------------------------------------------------------*/
 
-/** Buffer to hold incoming USB CDC data */
-static uint8_t USB_RX_Buffer[1024];
+/** Circular buffer for incoming USB CDC data.
+    Must hold the largest Xmodem packet (1024 + 3) plus some margin. */
+#define USB_RX_BUF_SIZE   2048
+static uint8_t  USB_RX_Buffer[USB_RX_BUF_SIZE];
+static uint16_t USB_RX_Head = 0;    /**< Write index (next byte to be stored) */
+static uint16_t USB_RX_Tail = 0;    /**< Read index (next byte to be consumed) */
 
-/** Number of bytes currently stored in USB_RX_Buffer */
-static uint16_t USB_RX_Length = 0;
+/** Helper: number of bytes available in the circular buffer */
+static inline uint16_t USB_RX_Available(void)
+{
+  return (USB_RX_Head - USB_RX_Tail) & (USB_RX_BUF_SIZE - 1);
+}
+
+/** Helper: free space in the circular buffer */
+static inline uint16_t USB_RX_FreeSpace(void)
+{
+  return (USB_RX_BUF_SIZE - 1) - USB_RX_Available();
+}
 
 /* USER CODE END PV */
 
@@ -256,12 +269,18 @@ static int8_t CDC_Control_FS(uint8_t cmd, uint8_t* pbuf, uint16_t length)
 static int8_t CDC_Receive_FS(uint8_t* Buf, uint32_t *Len)
 {
   /* USER CODE BEGIN 6 */
-  /* Copy the received data into our local ring buffer */
-  uint16_t copy_len = (*Len > sizeof(USB_RX_Buffer)) ? sizeof(USB_RX_Buffer) : *Len;
-  memcpy(USB_RX_Buffer, Buf, copy_len);
-  USB_RX_Length = copy_len;
+  uint16_t bytes = (uint16_t)(*Len);
+  uint16_t free = USB_RX_FreeSpace();
+  uint16_t copy = (bytes > free) ? free : bytes;
 
-  /* Re-arm the USB OUT endpoint for the next packet */
+  /* Append received data to the circular buffer */
+  for (uint16_t i = 0; i < copy; i++)
+  {
+    USB_RX_Buffer[USB_RX_Head] = Buf[i];
+    USB_RX_Head = (USB_RX_Head + 1) & (USB_RX_BUF_SIZE - 1);
+  }
+
+  /* Re-arm the USB OUT endpoint to receive the next chunk */
   USBD_CDC_SetRxBuffer(&hUsbDeviceFS, Buf);
   USBD_CDC_ReceivePacket(&hUsbDeviceFS);
 
@@ -298,28 +317,37 @@ uint8_t CDC_Transmit_FS(uint8_t* Buf, uint16_t Len)
 /* USER CODE BEGIN PRIVATE_FUNCTIONS_IMPLEMENTATION */
 
 /**
-  * @brief  Receive data from the USB CDC buffer (blocking)
+  * @brief  Receive exactly `length` bytes from the USB circular buffer (blocking)
   * @param  data: Pointer where received data will be stored
-  * @param  length: Maximum number of bytes to read
-  * @retval 0 = success, 0xFF = timeout / no data
+  * @param  length: Exact number of bytes to read
+  * @retval 0 = success, 0xFF = timeout / not enough data
   */
 uint8_t usb_receive(uint8_t *data, uint16_t length)
 {
-  uint32_t timeout = 100000;   /* Adjust as needed */
+  uint32_t timeout = 1000000;   /* Adjust as needed */
+  uint16_t needed = length;
 
-  while (USB_RX_Length == 0 && timeout-- > 0);
-  if (USB_RX_Length > 0)
+  /* Wait until at least `length` bytes are available */
+  while (USB_RX_Available() < needed)
   {
-    uint16_t copy_len = (USB_RX_Length < length) ? USB_RX_Length : length;
-    memcpy(data, USB_RX_Buffer, copy_len);
-    USB_RX_Length = 0;   /* Consume data */
-    return 0;            /* OK */
+    if (--timeout == 0)
+    {
+      return 0xFF;   /* Timeout: not enough data */
+    }
   }
-  return 0xFF;           /* ERROR */
+
+  /* Read the bytes from the circular buffer */
+  for (uint16_t i = 0; i < needed; i++)
+  {
+    data[i] = USB_RX_Buffer[USB_RX_Tail];
+    USB_RX_Tail = (USB_RX_Tail + 1) & (USB_RX_BUF_SIZE - 1);
+  }
+
+  return 0;   /* Success */
 }
 
 /**
-  * @brief  Send a null-terminated string over USB CDC
+  * @brief  Send a null-terminated string over USB CDC (blocking)
   * @param  data: Null-terminated string
   * @retval 0 = success, 0xFF = error
   */
@@ -330,25 +358,44 @@ uint8_t usb_transmit_str(uint8_t *data)
   {
     len++;
   }
-  if (CDC_Transmit_FS(data, len) == USBD_OK)
+
+  USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef*) hUsbDeviceFS.pClassData;
+  uint32_t timeout = 0xFFFF;
+
+  /* Wait for any previous transmission to finish */
+  while (hcdc->TxState != 0)
   {
-    return 0;
+    if (--timeout == 0)
+      return 0xFF;
   }
-  return 0xFF;
+
+  if (CDC_Transmit_FS(data, len) == USBD_OK)
+    return 0;
+  else
+    return 0xFF;
 }
 
 /**
-  * @brief  Send a single character over USB CDC
+  * @brief  Send a single character over USB CDC (blocking, waits for previous TX)
   * @param  data: Character to send
   * @retval 0 = success, 0xFF = error
   */
 uint8_t usb_transmit_ch(uint8_t data)
 {
-  if (CDC_Transmit_FS(&data, 1) == USBD_OK)
+  USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef*) hUsbDeviceFS.pClassData;
+  uint32_t timeout = 0xFFFF;
+
+  /* Wait for any ongoing transmission to complete */
+  while (hcdc->TxState != 0)
   {
-    return 0;
+    if (--timeout == 0)
+      return 0xFF;
   }
-  return 0xFF;
+
+  if (CDC_Transmit_FS(&data, 1) == USBD_OK)
+    return 0;
+  else
+    return 0xFF;
 }
 
 /* USER CODE END PRIVATE_FUNCTIONS_IMPLEMENTATION */

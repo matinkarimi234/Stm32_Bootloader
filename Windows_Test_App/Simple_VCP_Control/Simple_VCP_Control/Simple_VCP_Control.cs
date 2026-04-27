@@ -233,6 +233,12 @@ namespace Simple_VCP_Control
             }
         }
 
+        public void Stop_VCP()
+        {
+            serial_Port.Close();
+            serial_Port.Dispose();
+        }
+
         private void Read_Received_Data(byte[] receivedBytes_Raw)
         {
 

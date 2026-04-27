@@ -96,6 +96,32 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+	
+	  /* ----- Force USB disconnect (D+ pulse) ----- */
+  {
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    /* Enable GPIOA clock (already done in MX_GPIO_Init, but safe) */
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+
+    /* Keep PA12 (USB_DP) low for at least ~10 ms */
+    HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_RESET);
+
+    /* Configure PA12 as output push-pull */
+    GPIO_InitStruct.Pin = GPIO_PIN_12;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    HAL_Delay(200);   // 200 ms is very safe for host detection
+
+    /* Release PA12 back to alternate function (USB will take over) */
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  }
+  /* ----- End of USB disconnect pulse ----- */
+
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
 	
@@ -105,7 +131,7 @@ int main(void)
 	if (flash_read_update_flag() == UPDATE_FLAG_MAGIC)
 	{
 			flash_clear_update_flag();                     // Prevent re-entry
-			HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
+			HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET);
 			xmodem_receive();                               // Never returns on success
 	}
 	else

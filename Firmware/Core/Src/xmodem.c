@@ -32,77 +32,87 @@ void xmodem_receive(void)
 {
   volatile xmodem_status status = X_OK;
   uint8_t error_number = 0u;
+  uint8_t x_transfer_started = 0u;    // <-- NEW
 
   x_first_packet_received = false;
   xmodem_packet_number = 1u;
   xmodem_actual_flash_address = FLASH_APP_START_ADDRESS;
 
-  /* Loop until there isn't any error (or until we jump to the user application). */
   while (X_OK == status)
   {
     uint8_t header = 0x00u;
-    uint8_t comm_status;
+    uint8_t comm_status = usb_receive(&header, 1u);
 
-    /* Get the header from USB. */
-    comm_status = usb_receive(&header, 1u);
-
-    /* Spam the host (until we receive something) with ASCII "C", to notify it we want to use CRC-16. */
-    if ((USB_OK != comm_status) && (false == x_first_packet_received))
+    /* Spam 'C' only until the very first header (any valid one) arrives. */
+    if ((USB_OK != comm_status) && (0u == x_transfer_started))
     {
       (void)usb_transmit_ch(X_C);
     }
-    /* USB timeout or any other errors. */
-    else if ((USB_OK != comm_status) && (true == x_first_packet_received))
+    else if ((USB_OK != comm_status) && (1u == x_transfer_started))
     {
-      status = xmodem_error_handler(&error_number, X_MAX_ERRORS);
+			HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
+      //status = xmodem_error_handler(&error_number, X_MAX_ERRORS);
     }
     else
     {
-      /* Do nothing. */
+      /* Comm OK, header received */
     }
 
-    /* The header can be: SOH, STX, EOT and CAN. */
+    /* If a byte arrived and it's a valid Xmodem header, mark transfer started. */
+    if (USB_OK == comm_status)
+    {
+      if ((X_SOH == header) || (X_STX == header) || (X_EOT == header) || (X_CAN == header))
+      {
+        x_transfer_started = 1u;
+				
+      }
+    }
+
     switch(header)
     {
       xmodem_status packet_status = X_ERROR;
-      /* 128 or 1024 bytes of data. */
+
       case X_SOH:
       case X_STX:
-        /* If the handling was successful, then send an ACK. */
         packet_status = xmodem_handle_packet(header);
         if (X_OK == packet_status)
         {
           (void)usb_transmit_ch(X_ACK);
         }
-        /* If the error was flash related, immediately set the error counter to max (graceful abort). */
         else if (X_ERROR_FLASH == packet_status)
         {
           error_number = X_MAX_ERRORS;
           status = xmodem_error_handler(&error_number, X_MAX_ERRORS);
         }
-        /* Error while processing the packet, either send a NAK or do graceful abort. */
         else
         {
           status = xmodem_error_handler(&error_number, X_MAX_ERRORS);
         }
         break;
-      /* End of Transmission. */
+
       case X_EOT:
-        /* ACK, feedback to user (as a text), then jump to user application. */
         (void)usb_transmit_ch(X_ACK);
         (void)usb_transmit_str((uint8_t*)"\n\rFirmware updated!\n\r");
         (void)usb_transmit_str((uint8_t*)"Jumping to user application...\n\r");
         flash_jump_to_app();
         break;
-      /* Abort from host. */
+
       case X_CAN:
         status = X_ERROR;
         break;
+
       default:
-        /* Wrong header. */
+        /* Invalid header */
         if (USB_OK == comm_status)
         {
-          status = xmodem_error_handler(&error_number, X_MAX_ERRORS);
+          if (0u == x_transfer_started)
+          {
+            /* Ignore junk before transfer starts */
+          }
+          else
+          {
+            status = xmodem_error_handler(&error_number, X_MAX_ERRORS);
+          }
         }
         break;
     }
@@ -163,6 +173,7 @@ static xmodem_status xmodem_handle_packet(uint8_t header)
   }
   else
   {
+
     /* Wrong header type. This shouldn't be possible... */
     status |= X_ERROR;
   }
