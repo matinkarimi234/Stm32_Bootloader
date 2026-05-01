@@ -1,8 +1,10 @@
-﻿using System;
+﻿using FirmwareTools;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.IO.Ports;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -124,8 +126,104 @@ namespace VCP_Test
             vcp.Send_Data(command_Bytes);
 
 
-            vcp.Stop_VCP();
+            //vcp.Stop_VCP();
             Thread.Sleep(500);                  // wait for USB re‑enumeration
+        }
+
+        private async void button_Uploader_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog fileDialog = new OpenFileDialog())
+            {
+                fileDialog.Filter = "Firmware files (*.bin;*.hex)|*.bin;*.hex|Binary files (*.bin)|*.bin|Intel HEX files (*.hex)|*.hex|All files (*.*)|*.*"; ;
+                fileDialog.Title = "Select firmware BIN/HEX file";
+
+                if (fileDialog.ShowDialog() != DialogResult.OK)
+                    return;
+
+                string file_path = fileDialog.FileName;
+
+                progressBar_Upload.Minimum = 0;
+                progressBar_Upload.Maximum = 100;
+                progressBar_Upload.Value = 0;
+
+                label_percent.Text = "0%";
+                label_xmodem.Text = "Starting upload...";
+
+                button_Uploader.Enabled = false;
+
+                var uploader = new XModemUploader(vcp.SerialPort);
+
+                uploader.ProgressChanged += (s, ev) =>
+                {
+                    int percent = (int)Math.Round(ev.Percent);
+
+                    if (percent < 0) percent = 0;
+                    if (percent > 100) percent = 100;
+
+                    BeginInvoke(new Action(() =>
+                    {
+                        progressBar_Upload.Value = percent;
+                        label_percent.Text = $"{ev.Percent:F1}%";
+                        label_xmodem.Text = $"{ev.BytesSent}/{ev.TotalBytes} bytes";
+                    }));
+                };
+
+                try
+                {
+                    /*
+                     IMPORTANT:
+                     Disable your normal serial receive parser here.
+                     Otherwise it may consume XMODEM ACK/NAK/C bytes.
+
+                     Example:
+                     vcp.Received_Data_Ready -= Vcp_Received_Data_Ready;
+                     or
+                     vcp.SerialPort.DataReceived -= SerialPort_DataReceived;
+                    */
+
+                    var result = await uploader.UploadAsync(
+                        file_path,
+                        new XModemOptions
+                        {
+                            PacketSize = 1024,
+                            ChecksumMode = XModemChecksumMode.ReceiverRequested,
+                            InitialHandshakeTimeoutMs = 60000,
+                            PacketResponseTimeoutMs = 10000,
+                            MaxRetries = 30
+                        });
+
+                    progressBar_Upload.Value = 100;
+                    label_percent.Text = "100%";
+                    label_xmodem.Text = $"Done: {result.BytesSent} bytes, {result.PacketsSent} packets, Format: {result.FirmwareFormat}";
+
+                    if (result.HasImageBaseAddress)
+                    {
+                        label_xmodem.Text += $", Base: 0x{result.ImageBaseAddress:X8}";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    label_xmodem.Text = "Upload failed.";
+                    MessageBox.Show(
+                        ex.Message,
+                        "XMODEM Upload Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    /*
+                     Re-enable your normal serial receive parser here.
+
+                     Example:
+                     vcp.Received_Data_Ready += Vcp_Received_Data_Ready;
+                     or
+                     vcp.SerialPort.DataReceived += SerialPort_DataReceived;
+                    */
+
+                    button_Uploader.Enabled = true;
+                }
+            }
         }
     }
 }

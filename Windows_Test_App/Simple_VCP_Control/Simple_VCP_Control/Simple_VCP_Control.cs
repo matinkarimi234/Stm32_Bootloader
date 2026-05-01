@@ -14,7 +14,7 @@ namespace Simple_VCP_Control
 {
     public partial class Simple_VCP_Control : UserControl
     {
-        string[] port_Names;       
+        string[] port_Names;
 
 
         public enum Connection_Status_Enum
@@ -66,6 +66,23 @@ namespace Simple_VCP_Control
 
 
                 serial_Port.ReceivedBytesThreshold = value;
+            }
+        }
+
+
+        public SerialPort SerialPort
+        {
+            get 
+            {
+                if (serial_Port != null)
+                {
+                    return serial_Port;
+                }
+                else
+                {
+                    return null;
+                }
+                
             }
         }
 
